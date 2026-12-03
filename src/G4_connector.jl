@@ -118,3 +118,31 @@ function get_hits_in_active_LAr_TPC_Lateral_fidu(df_evt_all_hits::AbstractDataFr
 
     return df_active
 end
+
+"""
+function get_hits_inside_PDVD(df_evt_all_hits::AbstractDataFrame,fidu_y::Float64, fidu_z::Float64)
+Function to filter the hits of a given event and select only hits in active LAr of ProtoDUNE-VD
+ULALAP simulation for ProtoDUNE-VD is using the x axis as the drift direction, i.e. the vertical direction
+For fiducialization purposes a given fiducialization can also be used (in cm)
+"""
+function get_hits_inside_PDVD(df_evt_all_hits::AbstractDataFrame, fidu_y::Float64, fidu_z::Float64)
+
+    # According to the max and min in ULALAP PDVD Simulation, may differ from LARDON reconstruction
+    active_LAr_x = 341.5
+    active_LAr_y = 336.4
+
+    active_LAr_z_max = 298.7
+    active_LAr_z_min = 0.
+
+    FC_x = active_LAr_x 
+    FC_y = active_LAr_y - fidu_y
+
+    FC_z_max = active_LAr_z_max - fidu_z
+    FC_z_min = active_LAr_z_min + fidu_z
+
+    df_FC = df_evt_all_hits[ (abs.(df_evt_all_hits.x) .< FC_x) .&& 
+                                 (abs.(df_evt_all_hits.y) .< FC_y) .&& 
+                                 (FC_z_min .<  (df_evt_all_hits.z) .< FC_z_max), :]
+
+    return df_FC
+end

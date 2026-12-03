@@ -84,6 +84,7 @@ export compute_true_and_residuals_at_one_point
 export make_residual_heatmap_for_horizontal_plan
 export make_residual_heatmap_at_edge
 export rescale_neutron
+export get_hits_inside_PDVD
 
 include("utils.jl")
 include("types.jl")
