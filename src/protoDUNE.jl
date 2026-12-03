@@ -163,7 +163,113 @@ function cluster_hits_twotier(hits;
     return results
 end
 
+"""
+    fill_nan_neighbors!(map3d::AbstractVector; window::Int=1, max_iter::Int=100)
 
+Fill the NaN values in a 3D map by averaging neighboring non-NaN values.
+
+# Arguments
+- `map3d`: A 3D array of Float64 values, potentially containing NaN values.
+- `window`: The size of the window to consider for averaging (default: 1).
+- `max_iter`: The maximum number of iterations to perform (default: 100).
+
+# Returns
+- `AbstractVector`: The updated 3D array with NaN values filled.
+"""
+function fill_nan_neighbors!(map3d::AbstractVector; window::Int=1, max_iter::Int=100)
+    nz = length(map3d)
+    nx, ny = size(map3d[1])
+
+    for _ in 1:max_iter
+
+        nan_idx = [(iz, ix, iy) for iz in 1:nz for iy in 1:ny for ix in 1:nx
+                   if isnan(map3d[iz][ix, iy])]
+        isempty(nan_idx) && return map3d
+
+        new_vals = Vector{Float64}(undef, length(nan_idx))
+        for (k, (iz, ix, iy)) in enumerate(nan_idx)
+            s, n = 0.0, 0
+            for dz in -window:window
+                jz = iz + dz
+                (1 <= jz <= nz) || continue
+                for dy in -window:window
+                    jy = iy + dy
+                    (1 <= jy <= ny) || continue
+                    for dx in -window:window
+                        jx = ix + dx
+                        (1 <= jx <= nx) || continue
+                        v = map3d[jz][jx, jy]
+                        if !isnan(v)
+                            s += v
+                            n += 1
+                        end
+                    end
+                end
+            end
+            new_vals[k] = n > 0 ? s / n : NaN   
+        end
+
+        for (k, (iz, ix, iy)) in enumerate(nan_idx)
+            map3d[iz][ix, iy] = new_vals[k]
+        end
+    end
+    return map3d
+end
+
+"""
+    apply_SCE_deviation_on_hits(df::DataFrame, 
+    x_deviation::AbstractVector, 
+    y_deviation::AbstractVector, 
+    z_deviation::AbstractVector; 
+    x_edges, 
+    y_edges, 
+    z_edges)
+
+Apply SCE deviations to the hits in a DataFrame.
+
+# Arguments
+- `df`: A DataFrame containing the hit information.
+- `x_deviation`: A 3D array of Float64 values representing the x-axis deviations.
+- `y_deviation`: A 3D array of Float64 values representing the y-axis deviations.
+- `z_deviation`: A 3D array of Float64 values representing the z-axis deviations.
+- `x_edges`: The edges for the x-axis bins.
+- `y_edges`: The edges for the y-axis bins.
+- `z_edges`: The edges for the z-axis bins.
+
+# Returns
+- `DataFrame`: The updated DataFrame with SCE deviations applied.
+"""
+function apply_SCE_deviation_on_hits(df::DataFrame, 
+    x_deviation::AbstractVector, 
+    y_deviation::AbstractVector,
+    z_deviation::AbstractVector; 
+    x_edges, 
+    y_edges, 
+    z_edges)
+
+    # !!!!---------------------------------ALERTE---------------------------------!!!!
+    # !!!!----------------------mix of larsoft & lardon axis----------------------!!!!
+
+    df_correction = deepcopy(df)
+
+    N = length(df_correction[:,1])
+    @inbounds for i in 1:N
+
+        xi = df_correction.x[i]
+        yi = df_correction.y[i]
+        zi = df_correction.z[i]
+
+        ix = clamp(searchsortedlast(x_edges, yi), 1, length(x_edges)-1)
+        iy = clamp(searchsortedlast(y_edges, zi), 1, length(y_edges)-1)
+        iz = clamp(searchsortedlast(z_edges, xi), 1, length(z_edges)-1)
+
+        df_correction.x[i] += z_deviation[iz][ix, iy]
+        df_correction.y[i] += x_deviation[iz][ix, iy]
+        df_correction.z[i] += y_deviation[iz][ix, iy]
+
+    end
+    return df_correction
+end
 
 """
     check_selection_vd(track, zcorr, nHits::Int=30) -> Bool

@@ -85,6 +85,8 @@ export make_residual_heatmap_for_horizontal_plan
 export make_residual_heatmap_at_edge
 export rescale_neutron
 export get_hits_inside_PDVD
+export fill_nan_neighbors!
+export apply_SCE_deviation_on_hits
 
 include("utils.jl")
 include("types.jl")
