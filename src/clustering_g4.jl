@@ -118,10 +118,12 @@ function mix_signal_off_coincidence(signal::AbstractDataFrame, OFF_library::Vect
     drift_axis ∈ (:x, :y, :z) ||
         throw(ArgumentError("drift_axis must be :x, :y or :z"))
 
-    x0 = mean(signal.x)
-    y0 = mean(signal.y)
-    z0 = mean(signal.z)
-    t0 = mean(signal.t)
+    i_Emax = argmax(signal.E)
+
+    x0 = signal.x[i_Emax]
+    y0 = signal.y[i_Emax]
+    z0 = signal.z[i_Emax]
+    t0 = signal.t[i_Emax]
 
     # Drift coordinate used to estimate accidental Ar39 rate
     drift_pos = if drift_axis === :x
