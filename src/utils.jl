@@ -25,6 +25,7 @@ end
 
 # Convenience fallbacks
 random_point_in_sphere(R::Real=1.0, center::NTuple{3,T}=(zero(T),zero(T),zero(T))) where {T<:Real} = random_point_in_sphere(Random.default_rng(), R, center)
+random_point_in_sphere(R::Real=1.0) = random_point_in_sphere(Random.default_rng(), R, (0., 0., 0.))
 random_point_in_sphere(rng::AbstractRNG) = random_point_in_sphere(rng, 1.0, (0., 0., 0.))
 
 """
