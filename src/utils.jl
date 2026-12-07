@@ -3,7 +3,8 @@
 
 Generate a uniformly distributed random 3D point inside a solid sphere of radius `R`.
 """
-function random_point_in_sphere(rng::AbstractRNG, R::T) where {T<:Real}
+function random_point_in_sphere(rng::AbstractRNG, R::T,
+                                center::NTuple{3,T}=(zero(T),zero(T),zero(T))) where {T<:Real}
     # Scale uniformly in volume
     u = rand(rng, T)
     r = R * cbrt(u)
@@ -19,7 +20,7 @@ function random_point_in_sphere(rng::AbstractRNG, R::T) where {T<:Real}
     y = r * sinθ * sinϕ
     z = r * cosθ
 
-    return (x, y, z)
+    return (x + center[1], y + center[2], z + center[3])
 end
 
 # Convenience fallbacks
