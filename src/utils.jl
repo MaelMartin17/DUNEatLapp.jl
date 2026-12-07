@@ -24,8 +24,8 @@ function random_point_in_sphere(rng::AbstractRNG, R::T,
 end
 
 # Convenience fallbacks
-random_point_in_sphere(R::Real=1.0) = random_point_in_sphere(Random.default_rng(), R)
-random_point_in_sphere(rng::AbstractRNG) = random_point_in_sphere(rng, 1.0)
+random_point_in_sphere(R::Real=1.0, center::NTuple{3,T}=(zero(T),zero(T),zero(T))) where {T<:Real} = random_point_in_sphere(Random.default_rng(), R, center)
+random_point_in_sphere(rng::AbstractRNG) = random_point_in_sphere(rng, 1.0, (zero(::Real), zero(::Real), zero(::Real)))
 
 """
     poisson_mean(x_cm; activity_Bq_per_m3=1400.0, r_m=0.5, vd_cm_per_s=1.57e5, max_drift_cm=343.0)
