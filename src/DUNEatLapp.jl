@@ -87,6 +87,7 @@ export rescale_neutron
 export get_hits_inside_PDVD
 export fill_nan_neighbors!
 export apply_SCE_deviation_on_hits
+export mix_signal_off_coincidence
 
 include("utils.jl")
 include("types.jl")

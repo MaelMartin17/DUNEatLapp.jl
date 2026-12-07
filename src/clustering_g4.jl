@@ -91,6 +91,73 @@ function mix_signal_background(
     return vcat(frames_to_combine...)
 end
 
+"""
+function mix_signal_off_coincidence(signal::AbstractDataFrame, OFF_library::Vector{Float64}; radius_cm::Float64 = 50.0, drift_axis::Symbol = :x, off_activity_per_m3::Float64 = 244.40) -> DataFrame
+
+Overlays OFF coincidence background in ProtoDUNE-VD onto a Geant4 signal event DataFrame.
+
+# Arguments
+- `signal::DataFrame`: DataFrame containing Monte Carlo signal hits (must contain columns `:x`, `:y`, `:z`, `:t`, `:evt`).
+- `OFF_library::Vector{Float64}`: Library of OFF coincidence single hits energies reconstructed with LARDON.
+- `radius::Float64=50.0`: Radius of the spherical bounding region (in cm) around the signal vertex where background decays are injected.
+-  `drift_axis::Symbol = :x`: Drift coordinate
+
+# Returns
+- `DataFrame`: Combined DataFrame containing both original signal hits and injected background hits.
+"""
+function mix_signal_off_coincidence(signal::AbstractDataFrame, OFF_library::Vector{Float64};
+    radius_cm::Float64 = 50.0, 
+    drift_axis::Symbol = :x,
+    off_activity_per_m3::Float64 = 244.40, # Hz/m^3
+    )
+    
+    # !! Operating at Single hits level !!
+
+    mix_signal = copy(signal)
+
+    drift_axis ∈ (:x, :y, :z) ||
+        throw(ArgumentError("drift_axis must be :x, :y or :z"))
+
+    x0 = mean(signal.x)
+    y0 = mean(signal.y)
+    z0 = mean(signal.z)
+    t0 = mean(signal.t)
+
+    # Drift coordinate used to estimate accidental Ar39 rate
+    drift_pos = if drift_axis === :x
+        x0
+    elseif drift_axis === :y
+        y0
+    else
+        z0
+    end
+
+    # Compute expected number of accidental Ar39 decays
+    λ = poisson_mean(drift_pos;
+                    activity_Bq_per_m3=off_activity_per_m3,
+                    r_m=radius_cm/1e2)
+
+    N = rand(Poisson(λ))
+
+    N == 0 && return copy(signal)
+
+    for i in 1:N
+        x, y, z = random_point_in_sphere(radius_cm, (x0, y0, z0))
+        t = t0
+        e = rand(OFF_library)
+        
+        OFF = DataFrame(
+            E = e,
+            x = x,
+            y = y,
+            z = z,
+            t = t,
+        )
+        append!(mix_signal, OFF)
+    end
+    return mix_signal
+end
+
 
 """
 function get_clusters_energy_of_evt(data_Ar::AbstractDataFrame,radius::Float64)
