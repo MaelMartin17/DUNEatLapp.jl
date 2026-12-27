@@ -372,7 +372,7 @@ zcorr = 0.0
 result = fit_line_3d_anode(track, zcorr)
 # Returns ((μx, μy, μz), v, rms) if the fit is valid, otherwise nothing
 """
-function fit_line_3d_anode(track, zcorr::Float64=0.0,nFit::Int=10, zLow = 288.0, zHigh = 338.0)
+function fit_line_3d_anode(track, zcorr::Float64=0.0;nFit::Int=10, zLow = 288.0, zHigh = 338.0)
 
     # ---- First pass: find corrected z minimum ----
     zmin =  Inf
@@ -617,7 +617,7 @@ function compute_space_charge(filename::String;fit_range::Real=50)
         if track3D.is_anode_crosser && track3D.n_matched > 1 && track3D.d_match < 2.5 && track3D.t0_corr < 9999 &&
            check_selection_vd(track, track3D.z0_corr) 
             #linear fit if track pass selection
-            res = fit_line_3d_anode(track, track3D.z0_corr, zLow = 338.0-fit_range, zHigh = 338.0)
+            res = fit_line_3d_anode(track, track3D.z0_corr; zLow = 338.0-fit_range, zHigh = 338.0)
             res === nothing && continue
             p0, v, rms = res
             #Only good fits
@@ -914,7 +914,7 @@ end
 ----------------Fonctions to study space charge with Anode to Anode tracks----------------
 """
 
-function fit_line_3d_anode_to_anode(track_top, track_bottom, zcorr_top::Float64=0.0, zcorr_bottom::Float64=0.0, nFit::Int=10, zLow = 288.0, zHigh = 338.0)
+function fit_line_3d_anode_to_anode(track_top, track_bottom, zcorr_top::Float64=0.0, zcorr_bottom::Float64=0.0; nFit::Int=10, zLow = 288.0, zHigh = 338.0)
 
     # ---- First pass: find corrected z minimum ----
     zmin =  Inf
@@ -1071,7 +1071,7 @@ function compute_space_charge_anode_to_anode(filename::String; fit_range=50)
             track3D_cathode.is_anode_crosser && track3D_cathode.cathode_crosser_ID == track3D.ID && track3D_cathode.n_matched > 1 && track3D_cathode.d_match < 2.5 && track3D_cathode.t0_corr < 9999 && 
                 check_selection_vd(track_cathode, track3D_cathode.z0_corr) || continue
 
-            res = fit_line_3d_anode_to_anode(track, track_cathode, track3D.z0_corr, track3D_cathode.z0_corr, zLow = 338.0-fit_range, zHigh = 338.0)
+            res = fit_line_3d_anode_to_anode(track, track_cathode, track3D.z0_corr, track3D_cathode.z0_corr; zLow = 338.0-fit_range, zHigh = 338.0)
             res === nothing && continue
 
             p0, v, rms = res
