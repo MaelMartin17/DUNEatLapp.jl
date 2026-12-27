@@ -599,7 +599,7 @@ Process track data from a Lardon output file, compute true positions and residua
 Xt, Yt, Zt, Xr, Yr, Zr, R = compute_space_charge("path/to/lardon_output.h5")
 # Returns aggregated true positions and residuals for all selected tracks in the file
 """
-function compute_space_charge(filename::String)
+function compute_space_charge(filename::String;fit_range::Real=50)
     #read the lardon output
     dataTracks, dataHits = h5open(filename, "r") do f
         read(f["tracks3d"]), read(f["trk3d_v2"])
@@ -617,7 +617,7 @@ function compute_space_charge(filename::String)
         if track3D.is_anode_crosser && track3D.n_matched > 1 && track3D.d_match < 2.5 && track3D.t0_corr < 9999 &&
            check_selection_vd(track, track3D.z0_corr) 
             #linear fit if track pass selection
-            res = fit_line_3d_anode(track, track3D.z0_corr )
+            res = fit_line_3d_anode(track, track3D.z0_corr, zLow = 338.0-fit_range, zHigh = 338.0)
             res === nothing && continue
             p0, v, rms = res
             #Only good fits
@@ -683,7 +683,7 @@ Process all HDF5 files in a directory, compute true positions and residuals for 
 Xt_all, Yt_all, Zt_all, Xr_all, Yr_all, Zr_all, R_all = process_run("/path/to/run_directory")
 # Returns aggregated true positions and residuals for all selected tracks in all files
 """
-function process_run(dir::String)
+function process_run(dir::String; fit_range::Real=50)
     
     #List all files in run directory
     files = sort(filter(f -> endswith(f, ".h5"),
@@ -711,7 +711,7 @@ function process_run(dir::String)
             println("Processing: $(basename(file)) (file $file_index of $(length(files)))")
         end
 
-        Xt, Yt, Zt, Xr, Yr, Zr, R = compute_space_charge(file)
+        Xt, Yt, Zt, Xr, Yr, Zr, R = compute_space_charge(file;fit_range=fit_range)
 
         n = length(Xt)
 
@@ -1044,7 +1044,7 @@ function fit_line_3d_anode_to_anode(track_top, track_bottom, zcorr_top::Float64=
 end
 
 
-function compute_space_charge_anode_to_anode(filename::String)
+function compute_space_charge_anode_to_anode(filename::String; fit_range=50)
     #read the lardon output
     dataTracks, dataHits = h5open(filename, "r") do f
         read(f["tracks3d"]), read(f["trk3d_v2"])
@@ -1071,7 +1071,7 @@ function compute_space_charge_anode_to_anode(filename::String)
             track3D_cathode.is_anode_crosser && track3D_cathode.cathode_crosser_ID == track3D.ID && track3D_cathode.n_matched > 1 && track3D_cathode.d_match < 2.5 && track3D_cathode.t0_corr < 9999 && 
                 check_selection_vd(track_cathode, track3D_cathode.z0_corr) || continue
 
-            res = fit_line_3d_anode_to_anode(track, track_cathode, track3D.z0_corr, track3D_cathode.z0_corr)
+            res = fit_line_3d_anode_to_anode(track, track_cathode, track3D.z0_corr, track3D_cathode.z0_corr, zLow = 338.0-fit_range, zHigh = 338.0)
             res === nothing && continue
 
             p0, v, rms = res
@@ -1109,7 +1109,7 @@ function compute_space_charge_anode_to_anode(filename::String)
     return Xt, Yt, Zt, Xr, Yr, Zr, R, ID_track_anode_to_anode
 end
 
-function process_run_anode_to_anode(dir::String)
+function process_run_anode_to_anode(dir::String; fit_range=50)
     
     #List all files in run directory
     files = sort(filter(f -> endswith(f, ".h5"),
@@ -1137,7 +1137,7 @@ function process_run_anode_to_anode(dir::String)
             println("Processing: $(basename(file)) (file $file_index of $(length(files)))")
         end
 
-        Xt, Yt, Zt, Xr, Yr, Zr, R = compute_space_charge_anode_to_anode(file)
+        Xt, Yt, Zt, Xr, Yr, Zr, R = compute_space_charge_anode_to_anode(file;fit_range=fit_range)
 
         n = length(Xt)
 
